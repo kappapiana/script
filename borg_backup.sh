@@ -79,12 +79,12 @@ menu() {
            PREFIX="${PREFIX:-photos}"
            if [ -z "$REPO" ]; then
                echo "Where to?"
-               echo "  1) NUC            (ssh://carlo@office-nuc/./borg-photos)"
+               echo "  1) NUC            (ssh://carlo@nuc/./borg-photos)"
                echo "  2) Portable drive (/media/carlo/Backup_doc/borg-photos)"
                local dest
                read -rp "Choice: " dest
                case "$dest" in
-                   1) REPO="ssh://carlo@office-nuc/./borg-photos" ;;
+                   1) REPO="ssh://carlo@nuc/./borg-photos" ;;
                    2) REPO="/media/carlo/Backup_doc/borg-photos" ;;
                    *) echo "Invalid choice."; exit 1 ;;
                esac
