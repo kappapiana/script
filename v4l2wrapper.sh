@@ -1,5 +1,26 @@
 #!/usr/bin/env bash
 
+  if [[ $1 == --export ]]; then
+    if (( $# > 2 )) || [[ ! ${2:-0} =~ ^[0-9]+$ ]]; then
+      echo "Usage: $0 --export [device-number]" >&2
+      exit 1
+    fi
+    controls=$(v4l2-ctl -d "/dev/video${2:-0}" --list-ctrls) || exit 1
+    awk '
+      /flags=.*(read-only|inactive|disabled|grabbed)/ { next }
+      $1 ~ /^[a-zA-Z0-9_]+$/ && $3 ~ /^[(](int|int64|bool|menu|intmenu)[)]$/ {
+        for (i = 4; i <= NF; i++)
+          if ($i ~ /^value=-?[0-9]+$/) {
+            print $1 "=" substr($i, 7)
+            found = 1
+            break
+          }
+      }
+      END { if (!found) exit 1 }
+    ' <<< "$controls"
+    exit $?
+  fi
+
   deb_ver=$(cat /etc/debian_version)
   # red=$(tput setaf 1)
   green=$(tput setaf 76)

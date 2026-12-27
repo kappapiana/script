@@ -1,40 +1,27 @@
 #!/bin/bash
 
-# simple script to control the camera, eg. at start time
-# accepts arguments to shorten the default timeout
-
-if [ -z ${1} ]
-
-then
-    time=10
-else
-    time=$1
+# Apply settings exported by v4l2wrapper.sh after the startup delay.
+delay=${2:-10}
+device=${3:-2}
+if (( $# < 1 || $# > 3 )) || [[ ! $device =~ ^[0-9]+$ ]]; then
+    echo "Usage: $0 settings-file [delay [device-number]]" >&2
+    exit 1
 fi
 
-sleep $time
+# Validate the entire file before changing any controls.
+mapfile -t settings < "$1" || exit 1
+if (( ${#settings[@]} == 0 )); then
+    echo "No settings in $1" >&2
+    exit 1
+fi
+for setting in "${settings[@]}"; do
+    if [[ ! $setting =~ ^[a-zA-Z0-9_]+=-?[0-9]+$ ]]; then
+        echo "Invalid setting in $1: $setting" >&2
+        exit 1
+    fi
+done
 
-# This is just my set of values, adapt them to your device. to know the current
-# set of the video, you can use my script video_set.sh or v4l2-ctl -d
-# [deviceNum] --list-ctrls 
-
-
-v4l2-ctl -d /dev/video2 -c brightness=125
-v4l2-ctl -d /dev/video2 -c contrast=108
-v4l2-ctl -d /dev/video2 -c saturation=96
-v4l2-ctl -d /dev/video2 -c white_balance_automatic=0
-v4l2-ctl -d /dev/video2 -c gain=33
-v4l2-ctl -d /dev/video2 -c power_line_frequency=2
-v4l2-ctl -d /dev/video2 -c white_balance_temperature=5060
-v4l2-ctl -d /dev/video2 -c sharpness=124
-v4l2-ctl -d /dev/video2 -c backlight_compensation=0
-v4l2-ctl -d /dev/video2 -c auto_exposure=1
-v4l2-ctl -d /dev/video2 -c exposure_time_absolute=80
-v4l2-ctl -d /dev/video2 -c exposure_dynamic_framerate=0
-v4l2-ctl -d /dev/video2 -c pan_absolute=0
-v4l2-ctl -d /dev/video2 -c tilt_absolute=0
-v4l2-ctl -d /dev/video2 -c focus_absolute=30
-v4l2-ctl -d /dev/video2 -c focus_automatic_continuous=0
-v4l2-ctl -d /dev/video2 -c zoom_absolute=130
-v4l2-ctl -d /dev/video2 -c led1_mode=3
-v4l2-ctl -d /dev/video2 -c led1_frequency=0
-
+sleep -- "$delay" || exit 1
+for setting in "${settings[@]}"; do
+    v4l2-ctl -d "/dev/video$device" -c "$setting" || exit 1
+done
