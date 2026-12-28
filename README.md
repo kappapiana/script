@@ -12,11 +12,18 @@ It's just a collection of random scripts, some can be useful, some are not.
 Save the current writable numeric controls and restore them at startup, for example:
 
 ```bash
-./v4l2wrapper.sh --export 2 > camera.txt
-./video_set.sh camera.txt 10 2
+./v4l2wrapper.sh --export 1 >  ~/.config/camera.conf
+./video_set.sh ~/.config/camera.conf 10 1
 ```
 
-Each line contains one setting such as `brightness=-12`. Export defaults to device 0, like the interactive wrapper. After the filename, `video_set.sh` accepts a delay in seconds (default 10) and a device number (default 2). Use the same device for both commands.
+Each line contains one setting such as `brightness=-12`; blank lines and lines starting with `#` are ignored, so you can edit the file by hand. After the filename, `video_set.sh` accepts a delay in seconds (default 10) and a device. Both scripts default to device 0 (`/dev/video0`); use the same device for both commands. Settings the camera refuses at first (e.g. a manual focus value while autofocus is still on) are retried once the others are applied.
+
+A device is either a number (`1` means `/dev/video1`) or a path under `/dev`. Device numbers can change between reboots, so for a startup script prefer the stable name under `/dev/v4l/by-id/` (see `ls -l /dev/v4l/by-id/`), for example:
+
+```bash
+./video_set.sh camera.txt 10 /dev/v4l/by-id/usb-My_Camera-video-index0
+```
+I advise to map a key combination to it, because many videoconferencing applications tend to set the camera independently from the current settings (Teams seems to be inclined to)
 
 ## Future
 
@@ -25,4 +32,3 @@ Some of these scripts may one day have a life of their own. Others are just quic
 ## Environment
 
 Everything is based on `bash` and targets `Debian` and Debian derivates, chiefly, `Ubuntu`.
-ciuccia
