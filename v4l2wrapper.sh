@@ -1,11 +1,23 @@
 #!/usr/bin/env bash
 
+  # A device is a number N (/dev/videoN) or a path such as
+  # /dev/v4l/by-id/..., which stays the same across reboots.
+  device_path() {
+    if [[ $1 =~ ^[0-9]+$ ]]; then
+      echo "/dev/video$1"
+    elif [[ $1 == /dev/* ]]; then
+      echo "$1"
+    else
+      return 1
+    fi
+  }
+
   if [[ $1 == --export ]]; then
-    if (( $# > 2 )) || [[ ! ${2:-0} =~ ^[0-9]+$ ]]; then
-      echo "Usage: $0 --export [device-number]" >&2
+    if (( $# > 2 )) || ! video_id=$(device_path "${2:-0}"); then
+      echo "Usage: $0 --export [device-number | /dev/path]" >&2
       exit 1
     fi
-    controls=$(v4l2-ctl -d "/dev/video${2:-0}" --list-ctrls) || exit 1
+    controls=$(v4l2-ctl -d "$video_id" --list-ctrls) || exit 1
     awk '
       /flags=.*(read-only|inactive|disabled|grabbed)/ { next }
       $1 ~ /^[a-zA-Z0-9_]+$/ && $3 ~ /^[(](int|int64|bool|menu|intmenu)[)]$/ {
@@ -17,8 +29,9 @@
           }
       }
       END { if (!found) exit 1 }
-    ' <<< "$controls"
-    exit $?
+    ' <<< "$controls" && exit 0
+    echo "No writable controls on $video_id; try another device (v4l2-ctl --list-devices)" >&2
+    exit 1
   fi
 
   deb_ver=$(cat /etc/debian_version)
@@ -29,8 +42,10 @@
 
   video_id="/dev/video0" # default to first device
 
-  if [[ -n $1 ]]; then
-    video_id="/dev/video$1"
+  if [[ -n $1 ]] && ! video_id=$(device_path "$1"); then
+    echo "Usage: $0 [device-number | /dev/path]" >&2
+    echo "       $0 --export [device-number | /dev/path]" >&2
+    exit 1
   fi
 
   declare -a controls_array=()
@@ -138,7 +153,7 @@
 
       printf "we are defaulting to %s\n\n" "$video_id"
 
-      printf "%s\n\n" "If you want to select another source, pass the number of the source as argument"
+      printf "%s\n\n" "If you want to select another source, pass its number or a path such as /dev/v4l/by-id/... as argument"
 
       printf "%s\n" "*******************"
     fi
