@@ -22,7 +22,7 @@ def change_check(page):
                   headers={'User-agent': 'Mozilla/5.0'})
     p = Path(page)
     unique_name = p.stem
-    file_name = (f"/home/carlo/{unique_name}_log.log")
+    file_name = (f"{Path.home()}/{unique_name}_log.log")
     print(file_name)
     response = urlopen(url).read()
     currentHash = hashlib.sha1(response).hexdigest()
@@ -65,4 +65,8 @@ def change_check(page):
 
 
 for i in target_url:
-    change_check(i)
+    # one unreachable site must not stop the others from being checked
+    try:
+        change_check(i)
+    except OSError as error:
+        print(f"cannot check {i}: {error}")

@@ -24,17 +24,32 @@ if [ "$2" = "" ]; then
 
 else
 
-PAGES=$"$pdftkpath  $1 dump_data |grep NumberOfPages | awk '{print $2}'"
+if [ -z "$pdftkpath" ]; then
+	echo "pdftk is not installed" >&2
+	exit 1
+fi
+
+PAGES=$("$pdftkpath" "$1" dump_data | awk '/^NumberOfPages:/ {print $2}')
+if [ -z "$PAGES" ]; then
+	echo "cannot read the number of pages of $1" >&2
+	exit 1
+fi
+
+# private temporary directory, removed on exit
+tmpdir=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmpdir"' EXIT
+
+# a one-page document has no pages 2 onwards
+rest=()
+[ "$PAGES" -gt 1 ] && rest=("B2-$PAGES")
 
 echo ""
 echo "your document appears to be $PAGES pages long"
 echo ""
 
-$pdftkpath "$2".pdf multibackground "$1" output ~/temp.pdf
+"$pdftkpath" "$2".pdf multibackground "$1" output "$tmpdir/temp.pdf" || exit 1
 
-$pdftkpath A=~/temp.pdf B="$1" cat A1 B2-$PAGES output "$1_final".pdf
-
-rm ~/temp.pdf
+"$pdftkpath" A="$tmpdir/temp.pdf" B="$1" cat A1 "${rest[@]}" output "$1_final".pdf || exit 1
 
 echo ""
 echo "----"

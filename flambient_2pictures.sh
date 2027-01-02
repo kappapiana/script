@@ -10,6 +10,9 @@ FLASH_IMG="$1"
 AMBIENT_IMG="$2"
 PREFIX="aligned_temp"
 
+# leftovers from an earlier run would pass the success check below
+rm -f "${PREFIX}0000.tif" "${PREFIX}0001.tif"
+
 echo "--- Step 1: Aligning images with Hugin ---"
 # -a: Prefix for output files
 # -m: Optimize field of view (crucial for focus breathing correction)
@@ -30,6 +33,7 @@ echo "--- Step 2: Stacking images for GIMP ---"
 OUTPUT_FILE="flambient_stack.tif"
 
 if command -v convert &> /dev/null; then
+    OUTPUT_FILES=("$OUTPUT_FILE")
     convert "${PREFIX}0000.tif" "${PREFIX}0001.tif" "$OUTPUT_FILE"
     echo "Images stacked into $OUTPUT_FILE"
     
@@ -37,12 +41,12 @@ if command -v convert &> /dev/null; then
     rm "${PREFIX}0000.tif" "${PREFIX}0001.tif"
 else
     echo "ImageMagick not found. Opening separated aligned files..."
-    OUTPUT_FILE="${PREFIX}0000.tif ${PREFIX}0001.tif"
+    OUTPUT_FILES=("${PREFIX}0000.tif" "${PREFIX}0001.tif")
 fi
 
 echo "--- Step 3: Launching GIMP ---"
 # Open the file.
 # NOTE: When GIMP opens, a dialog will appear. Select "Open pages as: Layers".
-gimp "$OUTPUT_FILE" &
+gimp "${OUTPUT_FILES[@]}" &
 
 echo "Done! Happy blending."

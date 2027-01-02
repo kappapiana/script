@@ -30,7 +30,7 @@ fi
 
 if file "$1" | grep -q 'text'; then # checks it's a text file, else it's rubbish
 
-  while read -r line; do echo -n "$line"|sha"${length}"sum; done < "$1" |awk '{print $1}'
+  while read -r line || [[ -n $line ]]; do echo -n "$line"|sha"${length}"sum; done < "$1" |awk '{print $1}'
 
 else
 

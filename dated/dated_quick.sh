@@ -100,7 +100,7 @@ while getopts ":h:t" option; do
 printf "\n+---------------------------------------------------------+ \n"
 echo """
 usage: insert the date in the STRING format for date
-if you want to enter a ${bold}different timezone${norma} to convert FROM
+if you want to enter a ${bold}different timezone${normal} to convert FROM
 just add it as a ${bold}second${normal} variable.
 
 Encapsulate variables within quotation marks.

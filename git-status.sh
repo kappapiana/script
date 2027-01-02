@@ -17,7 +17,7 @@ else
 fi
 
 # Loop all sub-directories
-for f in $dir
+for f in "${dir%\*}"*
 do
 	# Only interested in directories
 	[ -d "${f}" ] || continue
@@ -30,10 +30,10 @@ do
 	if [ -d "$f/.git" ]
 	then
 		mod=0
-		cd $f
+		cd "$f" || continue
 
 		# Check for modified files
-		if [ $(git status | grep modified -c) -ne 0 ]
+		if [ "$(git status | grep modified -c)" -ne 0 ]
 		then
 			mod=1
 			echo -en "\033[0;31m"
@@ -42,7 +42,7 @@ do
 		fi
 
 		# Check for untracked files
-		if [ $(git status | grep Untracked -c) -ne 0 ]
+		if [ "$(git status | grep Untracked -c)" -ne 0 ]
 		then
 			mod=1
 			echo -en "\033[0;31m"
@@ -56,7 +56,7 @@ do
 			echo "Nothing to commit"
 		fi
 
-		cd ../
+		cd - > /dev/null || exit 1
 	else
 		echo "Not a git repository"
 	fi
